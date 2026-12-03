@@ -71,8 +71,8 @@ $('theme').addEventListener('click', () => {
 });
 systemDark.addEventListener('change', () => { labelTheme(); redrawSpectrograms(); });
 
-// Colours: five palettes, each with a day and a night version (style.css); Apus teal unless one is saved
-const PALETTES = ['apus', 'forest', 'ocean', 'heather', 'slate'];
+// Display colour: the phosphor of the displays (style.css); green unless another is saved
+const PALETTES = ['apus', 'amber', 'blue', 'white'];
 const menu = $('palette-menu');
 const savedPalette = document.documentElement.dataset.palette;
 menu.querySelector(`input[value="${PALETTES.includes(savedPalette) ? savedPalette : 'apus'}"]`).checked = true;
@@ -920,11 +920,11 @@ function clipFailed(key, message) {
   const li = $('dets')?.querySelector(`li.det[data-key="${CSS.escape(key)}"]`);
   if (li) li.querySelector('.spec').dataset.error = translatePy(message);
 }
-function lut() {                                     // low energy in the surface colour, high energy in the ink
+function lut() {                                     // low energy in the display's glass, high energy in its phosphor
   const css = getComputedStyle(document.documentElement);
   const rgb = (v) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = css.getPropertyValue(v).trim(); c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  const lo = rgb('--surface-2'), hi = rgb('--ink');
-  // A steep curve keeps the background noise light and the calls dark
+  const lo = rgb('--spec-lo'), hi = rgb('--spec-hi');
+  // A steep curve keeps the background noise dark and the calls lit
   return Array.from({ length: 256 }, (_, i) => { const f = (i / 255) ** 2.2; return lo.map((a, j) => Math.round(a + (hi[j] - a) * f)); });
 }
 let colours = null;

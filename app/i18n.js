@@ -489,12 +489,11 @@ const ES = {
     'Desactivado, quedan fuera. En ambos casos aparecen en comparison/unmatched_labels.csv. Revísalo: una errata ahí necesita un archivo de sinónimos, y una etiqueta que no es una especie, como Noise, cuenta como no detectada mientras esto esté activado.',
 
   // Version 0.3: colours, the Download tab, the clips' choices, columns in Compare, the swift's call
-  'Colours': 'Colores',
-  'Apus teal': 'Verde azulado Apus',
-  'Forest': 'Bosque',
-  'Ocean': 'Océano',
-  'Heather': 'Brezo',
-  'Slate': 'Pizarra',
+  'Display colour': 'Color de las pantallas',
+  'Green': 'Verde',
+  'Amber': 'Ámbar',
+  'Blue': 'Azul',
+  'White': 'Blanco',
   'After a run: the counts, the most detected species, and tables you can sort. In the Download tab you choose what to take: detections, summaries, Raven tables, audio clips and more.':
     'Tras un análisis: los recuentos, las especies más detectadas y tablas que puedes ordenar. En la pestaña Descargar eliges qué llevarte: detecciones, resúmenes, tablas de Raven, fragmentos de audio y más.',
   'Download': 'Descargar',
