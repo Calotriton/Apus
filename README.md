@@ -25,7 +25,7 @@ In the app:
    They are remembered in this browser. The **?** next to a setting explains it.
 3. **Output.** In Chrome and Edge, choose a folder and the results are written there as the run goes. Otherwise they stay in the browser. Either way, the Download tab packs what you choose into one ZIP file.
 
-Then press **Analyse**. A stopped run continues where it stopped. The tab's title shows the progress, and Apus can tell you when a run ends, with the call of a common swift. The page is in English or Spanish, and comes in five colour themes, by day and by night. The buttons in the header switch them.
+Then press **Analyse**. A stopped run continues where it stopped. The tab's title shows the progress, and Apus can tell you when a run ends, with the call of a common swift. The page is in English or Spanish, by day or by night, under a band in saffron, coral, sky or moss. The buttons in the header switch them.
 
 The results open in tabs:
 - **Summary:** the counts, the most detected species, and tables you can sort.
@@ -74,7 +74,7 @@ The tools in the tabs add their own files:
 - **Parity with the notebook:** `tests/test_notebook_parity.py` also needs a reference made by `tests/tools/notebook_reference.py`. That tool reads which WABAD recordings to use from a local list, `tests/data/notebook_fixture.json`, which is not in the repository. The §8 and §9 tests in `tests/test_results.py` need the notebook itself, given as `APUS_NOTEBOOK`.
 - **The real app:** `tests/tools/browser_e2e.py` drives it in Edge and compares the results with that reference.
 - **The logo** ("Swift and call") is drawn as SVG shapes in `tools/make_icons.py`. Run `py tools/make_icons.py` after editing them to redraw `app/icons/`. It needs Edge or Chrome for the PNG copies.
-- **Colours** are tokens in `app/style.css`, five palettes by day and by night. `py tools/check_contrast.py` computes every contrast that WCAG 2.2 asks for, and the tests run it.
+- **Colours** are tokens in `app/style.css`: the page by day and by night, and the four band colours. `py tools/check_contrast.py` computes every contrast that WCAG 2.2 asks for, and the tests run it.
 - **The swift's call** (`app/sounds/apus-apus.wav`) is made by `tools/make_chirp.py` from a xeno-canto recording.
 
 ## Credits

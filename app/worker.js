@@ -1,8 +1,8 @@
 // Apus worker: Python (Pyodide) runs the notebook's logic (ADR 0003); ONNX Runtime Web runs Perch 2.0.
-// In:  init, run, stop, reopen, check, species, counts, verdict, clip, calibrate, preview, compare, times,
+// In:  init, run, stop, reopen, check, species, counts, verdict, clip, calibrate, preview, names, compare, times,
 //      inventory, plan, export, clear
 // Out: status, ready, log, progress, confirm-replace, done, stopped, reopened, checked, species, counts, clip,
-//      tool-status, calibrated, preview, compared, times, inventory, plan, export-progress, exported,
+//      tool-status, calibrated, preview, names, compared, times, inventory, plan, export-progress, exported,
 //      export-stopped, cleared, error ({message, for: the request that failed, key})
 import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs';
 import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.webgpu.min.mjs';
@@ -100,7 +100,8 @@ import json
 import numpy as np
 from apus import export, selftest
 from apus.audio import load_clip, spectrogram
-from apus.compare import compare, preview
+from apus.compare import compare, names_in, preview
+from apus.names import Names
 from apus.project import check_recordings, softmax
 from apus.results import Results
 def add(run, file, w0, logits):
@@ -119,12 +120,23 @@ def clip(path, offset, duration):
 def compare_page(run, reference, other, name, count, options):
     o = json.loads(options)
     return compare(run, reference, other or None, name, count, o.get("reference"), o.get("other"),
-                   o.get("annotated", "table"))
+                   o.get("annotated", "table"), o.get("names"))
+_names = []
+def names_page(root, columns, labels, codes, run=None):
+    """The labels of a chosen column; with a finished run, its synonyms count and its species are guessed first."""
+    if run is None:
+        if not _names:
+            _names.append(Names(labels, codes))
+        names, prefer = _names[0], set()
+    else:
+        names = run.names
+        prefer = set(run.detections["species"]).union(*(a for a in run.allowed.values() if a))
+    return names_in(names, root, json.loads(columns), prefer)
 {"add": add, "check": check, "signal": signal, "out_files": out_files, "clip": clip, "compare": compare_page,
- "preview": preview, "check_recordings": check_recordings, "Results": Results, "plan": export.plan,
+ "preview": preview, "names": names_page, "check_recordings": check_recordings, "Results": Results, "plan": export.plan,
  "write_clips": export.write_clips, "raven": export.raven}
 `);
-  helpers = Object.fromEntries(['add', 'check', 'signal', 'out_files', 'clip', 'compare', 'preview', 'check_recordings',
+  helpers = Object.fromEntries(['add', 'check', 'signal', 'out_files', 'clip', 'compare', 'preview', 'names', 'check_recordings',
                                 'Results', 'plan', 'write_clips', 'raven'].map((k) => [k, fns.get(k)]));
   fns.destroy();
 }
@@ -485,6 +497,14 @@ async function preview({ key, files, sheet }) {
          data: JSON.parse(helpers.preview(`/preview/${key}/${first}`, sheet || '')) });
 }
 
+// The species labels in the chosen column of every table of a field, and Perch's name for each where Apus finds one
+async function names({ key, files, root, columns }) {
+  await needExcel(files);
+  mountAt(`/names/${key}`, files);
+  const args = [`/names/${key}/${root}`, JSON.stringify(columns), ...classes];
+  post({ type: 'names', key, columns, data: JSON.parse(lastRun ? helpers.names(...args, lastRun) : helpers.names(...args)) });
+}
+
 async function compare({ files, reference, other, otherName, countUnmatched, options }) {
   needResults();
   if (!lastRun) throw new Error('Comparing needs the recordings: choose them and press Analyse. Recordings already analysed are skipped.');
@@ -595,7 +615,7 @@ async function clear() {
 }
 
 // One request at a time, in order: Python must not be entered by two of them at once. Stop jumps the queue.
-const requests = { init, run, reopen, check, species, counts, verdict, clip, calibrate, preview, compare, times,
+const requests = { init, run, reopen, check, species, counts, verdict, clip, calibrate, preview, names, compare, times,
                    inventory, plan, export: exportZip, clear };
 let queue = Promise.resolve();
 self.onmessage = ({ data }) => {

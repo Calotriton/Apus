@@ -15,7 +15,7 @@ import pytest
 import soundfile as sf
 
 from apus.audio import Recording, inspect, spectrogram
-from apus.compare import compare, preview, seconds
+from apus.compare import compare, names_in, preview, seconds
 from apus.project import COLUMNS, safe_name, walk_files, AUDIO_EXTS
 from apus.results import Results, file_time
 from drive import drive
@@ -293,6 +293,37 @@ def test_one_spanish_table_for_every_recording(project):
     assert any("Scored: 1 recording(s)" in m for m in table_only["messages"])
     assert any("Scored: 3 recording(s)" in m for m in every["messages"])
     assert any("2 without annotations count as silent" in m for m in every["messages"])
+
+
+def test_names_chosen_in_the_page(project):
+    """Every name in the species column, what Apus makes of it, and the names the user chose: a guess kept,
+    a common name typed once, and a label left out as not a species. They score as the right names would."""
+    run, _ = finished_run(project)
+    table = project / "anotaciones.csv"
+    table.write_text("Grabación;Inicio;Fin;Especie\nrec1.wav;0,5;3;TURMER\nrec1.wav;6;9;Mirlo\nrec1.wav;7;8;Ruido\n"
+                     "rec3.wav;1;4;Erithacus rubecula\n", encoding="utf-8")
+    cols = json.loads(preview(table))["guess"]
+    listed = {r["label"]: r for r in json.loads(names_in(run.names, table, cols))}
+    assert (listed["TURMER"]["name"], listed["TURMER"]["how"]) == ("Turdus merula", "abbreviation")
+    assert (listed["Erithacus rubecula"]["how"], listed["Mirlo"]["name"], listed["Ruido"]["maybe"]) == ("Perch name", None, [])
+    chosen = [{"label": "TURMER", "name": "Turdus merula", "how": "abbreviation"},
+              {"label": "Mirlo", "name": "turdus merula", "how": "yours"},
+              {"label": "Ruido", "name": None, "how": "left out"}]
+    page = json.loads(compare(run, table, reference_columns=cols, names={"reference": chosen}))
+    assert "Species names: 2 label(s) named in the page, 1 event(s) left out as not a species (see name_mapping.csv)." in page["messages"]
+    out = run.output_dir / "comparison"
+    mapping = pd.read_csv(out / "name_mapping.csv", keep_default_na=False).set_index("label")
+    assert mapping.loc["Mirlo"].tolist() == ["Turdus merula", "yours", "reference", 1]
+    assert mapping.loc["Ruido"].tolist() == ["", "left out", "reference", 1]
+    assert mapping.loc["Erithacus rubecula", "how"] == "Perch name"
+    assert len(pd.read_csv(out / "unmatched_labels.csv")) == 0
+    plain = project / "plain.csv"
+    plain.write_text("Grabación;Inicio;Fin;Especie\nrec1.wav;0,5;3;Turdus merula\nrec1.wav;6;9;Turdus merula\n"
+                     "rec3.wav;1;4;Erithacus rubecula\n", encoding="utf-8")
+    same = json.loads(compare(run, plain, reference_columns=cols))
+    assert (same["summary"], same["by_species"]) == (page["summary"], page["by_species"])
+    with pytest.raises(Exception, match="not a Perch class"):
+        compare(run, table, reference_columns=cols, names={"reference": [{"label": "Mirlo", "name": "Mirlo común", "how": "yours"}]})
 
 
 def xlsx(path, rows, sheet="Anotaciones"):

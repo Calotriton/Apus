@@ -1,5 +1,5 @@
 # 0010. Cassette futurism: Apus as a field-recording console
-Status: Accepted
+Status: Superseded by 0012
 Date: 2026-12-03
 
 ## Context

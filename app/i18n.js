@@ -112,6 +112,8 @@ const PY = [
    (m) => `Evaluadas: ${m[1]} grabación(es) en ${m[2]} conjunto(s) de datos, ${m[3]} evento(s) de referencia de ${m[4]} especie(s).`],
   [/^(\d+) reference event\(s\) have a label that matches no Perch class \(see unmatched_labels\.csv\): (counted as missed|left out).*$/,
    (m) => `${m[1]} evento(s) de referencia tienen una etiqueta que no coincide con ninguna clase de Perch (ver unmatched_labels.csv): ${m[2] === 'left out' ? 'se dejan fuera.' : 'cuentan como no detectados.'}`],
+  [/^Species names: (\d+) label\(s\) named in the page, (\d+) event\(s\) left out as not a species \(see name_mapping\.csv\)\.$/,
+   (m) => `Nombres de especie: ${m[1]} etiqueta(s) nombradas en la página, ${m[2]} evento(s) fuera por no ser especies (ver name_mapping.csv).`],
   [/^At threshold ([\d.]+) \(best threshold and PR AUC over ([\d.]+)–0\.99\)\.$/, (m) => `Con umbral ${dec(m[1])} (mejor umbral y AUC PR entre ${dec(m[2])} y 0,99).`],
   [/^only (\d+) clip\(s\) \(MIN_CLIPS = (\d+)\)$/, (m) => `solo ${m[1]} revisada(s) (mínimo ${m[2]})`],
   [/^all clips are correct: no fit$/, () => 'todas son correctas: no se puede ajustar'],
@@ -479,21 +481,21 @@ const ES = {
     '<strong>Qué cuesta.</strong> Un umbral más alto también descarta detecciones correctas: <em>Correctas conservadas</em> muestra cuántas de las tuyas se mantienen. Tus revisiones dicen con qué frecuencia aciertan las detecciones, no cuántos cantos se perdieron.',
   'About annotation files':
     'Sobre los archivos de anotaciones',
-  '<strong>Species names.</strong> Scientific names or eBird codes. For other names, such as common names, add a synonyms file in Settings.':
-    '<strong>Nombres de especie.</strong> Nombres científicos o códigos de eBird. Para otros nombres, como los comunes, añade un archivo de sinónimos en Ajustes.',
+  "<strong>Species names.</strong> Apus lists every name in the species column and finds Perch's name for each: scientific names, older names, eBird codes and names from your synonyms file. It guesses abbreviations such as <code>TURMER</code>, genus initials such as <code>T. merula</code> and small typos, for you to check. For other names, such as common names, type Perch's name once: Apus remembers it in this browser. Mark labels such as Noise as not a species to leave them out.":
+    '<strong>Nombres de especie.</strong> Apus lista todos los nombres de la columna de especie y busca el nombre de Perch de cada uno: nombres científicos, nombres antiguos, códigos de eBird y nombres de tu archivo de sinónimos. Deduce abreviaturas como <code>TURMER</code>, iniciales del género como <code>T. merula</code> y pequeñas erratas, para que las revises. Para otros nombres, como los comunes, escribe una vez el nombre de Perch: Apus lo recuerda en este navegador. Marca etiquetas como Ruido como «no es una especie» para dejarlas fuera.',
   '<strong>Annotate everything.</strong> A detection counts as right when its 5 s window overlaps an annotation of the same species in the same recording. Annotate every species you hear, or the detections of the ones you skipped count as false.':
     '<strong>Anótalo todo.</strong> Una detección cuenta como correcta cuando su ventana de 5 s se solapa con una anotación de la misma especie en la misma grabación. Anota todas las especies que oigas, o las detecciones de las que te saltes contarán como falsas.',
   "About another model's detections":
     'Sobre las detecciones de otro modelo',
-  'Off, they are left out. Either way they are listed in comparison/unmatched_labels.csv. Check it: a typo there needs a synonyms file, and a label that is not a species, such as Noise, counts as missed while this is on.':
-    'Desactivado, quedan fuera. En ambos casos aparecen en comparison/unmatched_labels.csv. Revísalo: una errata ahí necesita un archivo de sinónimos, y una etiqueta que no es una especie, como Noise, cuenta como no detectada mientras esto esté activado.',
+  'For the names you leave empty in the list of species names. Off, they are left out. Either way they are listed in comparison/unmatched_labels.csv.':
+    'Para los nombres que dejes vacíos en la lista de nombres de especie. Desactivado, quedan fuera. En ambos casos aparecen en comparison/unmatched_labels.csv.',
 
   // Version 0.3: colours, the Download tab, the clips' choices, columns in Compare, the swift's call
-  'Display colour': 'Color de las pantallas',
-  'Green': 'Verde',
-  'Amber': 'Ámbar',
-  'Blue': 'Azul',
-  'White': 'Blanco',
+  'Band colour': 'Color de la franja',
+  'Saffron': 'Azafrán',
+  'Coral': 'Coral',
+  'Sky': 'Cielo',
+  'Moss': 'Musgo',
   'After a run: the counts, the most detected species, and tables you can sort. In the Download tab you choose what to take: detections, summaries, Raven tables, audio clips and more.':
     'Tras un análisis: los recuentos, las especies más detectadas y tablas que puedes ordenar. En la pestaña Descargar eliges qué llevarte: detecciones, resúmenes, tablas de Raven, fragmentos de audio y más.',
   'Download': 'Descargar',
@@ -542,6 +544,34 @@ const ES = {
   'Times in seconds from the start of the recording, such as 12.5, or in minutes and seconds, such as 1:02.5.':
     'Tiempos en segundos desde el inicio de la grabación, como 12,5, o en minutos y segundos, como 1:02,5.',
   'Loading the Excel reader (0.5 MB, only the first time)': 'Cargando el lector de Excel (0,5 MB, solo la primera vez)',
+  'Species names': 'Nombres de especie',
+  'Reading the species names…': 'Leyendo los nombres de especie…',
+  "{n} names in the species column. Apus found Perch's name for {k}. Check the others.":
+    '{n} nombres en la columna de especie. Apus encontró el nombre de Perch de {k}. Revisa los demás.',
+  "Apus found Perch's name for all {n} names in the species column.":
+    'Apus encontró el nombre de Perch de los {n} nombres de la columna de especie.',
+  "Perch's name": 'Nombre de Perch',
+  'From your synonyms file': 'De tu archivo de sinónimos',
+  'An older name of the species': 'Un nombre antiguo de la especie',
+  'eBird code': 'Código de eBird',
+  'Guessed from an abbreviation: check it.': 'Deducido de una abreviatura: revísalo.',
+  'Guessed from a genus initial: check it.': 'Deducido de la inicial del género: revísalo.',
+  'Guessed from a close spelling: check it.': 'Deducido de una grafía parecida: revísalo.',
+  'Left out: not a species.': 'Fuera: no es una especie.',
+  'Several names fit: choose one.': 'Encajan varios nombres: elige uno.',
+  'Not found. Type its name in Perch, or leave it empty.': 'No encontrado. Escribe su nombre en Perch o déjalo vacío.',
+  "This is not one of Perch's names.": 'No es uno de los nombres de Perch.',
+  'Your choice, remembered in this browser.': 'Tu elección, recordada en este navegador.',
+  '"{text}", for {label}, is not one of Perch\'s names.':'«{text}», para {label}, no es uno de los nombres de Perch.',
+  "Perch's name for {label}": 'Nombre de Perch para {label}',
+  'Not a species: leave out': 'No es una especie: dejar fuera',
+  'A name left empty counts as missed, or is left out, as the switch below says.':
+    'Un nombre vacío cuenta como no detectado o queda fuera, según el interruptor de abajo.',
+  'A name left empty counts as a false detection.': 'Un nombre vacío cuenta como detección falsa.',
+  'Your choices are kept in this browser, and listed with the results in comparison/name_mapping.csv.':
+    'Tus elecciones se guardan en este navegador y aparecen con los resultados en comparison/name_mapping.csv.',
+  'The {n} name Apus found': 'El nombre que encontró Apus',
+  'The {n} names Apus found': 'Los {n} nombres que encontró Apus',
 
   'Choose what to take with you. Everything goes into one ZIP file, together with run_settings.json, the settings that produced these results.':
     'Elige qué llevarte. Todo va en un archivo ZIP, junto con run_settings.json, los ajustes que produjeron estos resultados.',

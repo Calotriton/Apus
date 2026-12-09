@@ -4,12 +4,13 @@ what it prints or displays is returned to the page instead."""
 import io
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from .names import label_words
+from .names import FOUND_BY, label_words, norm
 from .project import ApusError, safe_name, walk_files
 
 COLUMN_NAMES = {   # possible column names (lower case) for each role, most specific first
@@ -148,6 +149,48 @@ def mapped_events(path, columns):
                          "file_hint": table[chosen["file"]] if chosen["file"] else None})
 
 
+def names_in(names, root, columns, prefer=()):
+    """The species labels in the chosen column of every table under root, and how Apus reads each, for the
+    page to show -> JSON list of {label, rows, name, how, maybe}, most frequent first. A label find() does not
+    know gets the guesses in `maybe`, and `name` when there is only one."""
+    root = Path(root)
+    counts = Counter()
+    for path in (walk_files(root, TABLES) if root.is_dir() else [root]):
+        events = mapped_events(path, columns)
+        if events is not None:
+            counts.update(events["label"].dropna())
+    rows = []
+    for label, n in counts.most_common():
+        name, how = names.find(label)
+        maybe = []
+        if name is None:
+            maybe, how = names.guess(label, prefer)
+            name = maybe[0] if len(maybe) == 1 else None
+        rows.append({"label": label, "rows": n, "name": name, "how": how, "maybe": maybe})
+    return json.dumps(rows)
+
+
+def apply_names(run, events, chosen, source):
+    """The names chosen in the page: `chosen` is a list of {label, name, how}, where a name None means "not a
+    species, leave out". -> (events with those names, without the left-out ones; one row per label for
+    name_mapping.csv)."""
+    picked = {}
+    for c in chosen or []:
+        name = c["name"]
+        if name is not None:
+            name = run.names.by_name.get(norm(name))
+            if name is None:
+                raise ApusError(f"'{c['name']}' is not a Perch class. Choose one of its names, or leave it empty.")
+        picked[c["label"]] = (name, c["how"])
+    rows = []
+    for label, n in events["label"].value_counts().items():
+        name, how = picked.get(label) or run.names.find(label)
+        rows.append({"label": label, "perch_name": name, "how": how or "not found", "source": source, "events": n})
+    mine = events["label"].isin(list(picked))
+    events.loc[mine, "species"] = events.loc[mine, "label"].map(lambda x: picked[x][0])
+    return events[~(mine & events["species"].isna())].reset_index(drop=True), rows
+
+
 def load_events(run, root, what, say, columns=None):
     """Every events file under root, matched to the recordings -> (events, recordings that have a file or a
     row). `columns`: the columns the user picked in the page; None reads the formats the notebook reads."""
@@ -243,11 +286,12 @@ def sweep(dets, refs, thresholds):
 
 
 def compare(run, reference_dir, other_dir=None, other_name="BirdNET", count_unmatched_as_missed=True,
-            reference_columns=None, other_columns=None, annotated="table"):
+            reference_columns=None, other_columns=None, annotated="table", names=None):
     """The notebook's §8 cell on a finished Run. Writes OUTPUT_DIR/comparison/ and returns what the page shows.
-    The page adds: the columns the user picked in each table (None: the formats the notebook reads), and which
+    The page adds: the columns the user picked in each table (None: the formats the notebook reads), which
     recordings were annotated: those with an annotation file or row ('table', the notebook's rule) or every
-    recording analysed ('all')."""
+    recording analysed ('all'), and the species names chosen in the page ({'reference': [...], 'other': [...]},
+    see apply_names), which also writes comparison/name_mapping.csv."""
     said = []
     say = said.append
     threshold, top_k = run.s["threshold"], run.s["top_k"]
@@ -257,6 +301,10 @@ def compare(run, reference_dir, other_dir=None, other_name="BirdNET", count_unma
     recordings, listed = run.recordings, run.listed
 
     reference, ref_files = load_events(run, reference_dir, "Reference", say, reference_columns)
+    name_rows = []
+    if names is not None:
+        reference, rows = apply_names(run, reference, names.get("reference"), "reference")
+        name_rows += rows
     analysed = set(run.predictions["file"])         # every analysed recording, even if the list removed all its predictions
     if annotated == "all":
         say(f"  Every analysed recording counts as annotated: {len(analysed - ref_files)} without annotations count as silent.")
@@ -276,6 +324,9 @@ def compare(run, reference_dir, other_dir=None, other_name="BirdNET", count_unma
     models = {"Perch": listed[listed["file"].isin(scored)].reset_index(drop=True)}
     if other_dir is not None:
         other, other_files = load_events(run, other_dir, other_name, say, other_columns)
+        if names is not None:
+            other, rows = apply_names(run, other, names.get("other"), other_name)
+            name_rows += rows
         other = other[other["file"].isin(scored)]
         if scored - other_files:
             say(f"  {len(scored - other_files)} scored recording(s) have no {other_name} file (counted as no detections).")
@@ -292,6 +343,14 @@ def compare(run, reference_dir, other_dir=None, other_name="BirdNET", count_unma
     unmatched = pd.concat(unmatched)
     unmatched = unmatched.groupby(["source", "label"]).size().rename("events").reset_index().sort_values("events", ascending=False)
     run.save_table(unmatched, comparison_dir / "unmatched_labels.csv")
+    if names is not None:
+        run.save_table(pd.DataFrame(name_rows, columns=["label", "perch_name", "how", "source", "events"]),
+                       comparison_dir / "name_mapping.csv")
+        named = sum(r["perch_name"] is not None and r["how"] not in FOUND_BY for r in name_rows)
+        left = sum(r["events"] for r in name_rows if r["how"] == "left out")
+        if named or left:
+            say(f"Species names: {named} label(s) named in the page, {left} event(s) left out as not a species "
+                "(see name_mapping.csv).")
     say(f"Scored: {len(scored)} recording(s) in {recordings[recordings['file'].isin(scored)]['dataset'].nunique()} dataset(s), "
         f"{len(reference)} reference event(s) of {reference['species'].nunique()} species.")
     n_ref_unmatched = unmatched.loc[unmatched["source"] == "reference", "events"].sum()

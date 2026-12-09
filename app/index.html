@@ -5,20 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apus · Perch 2.0 in your browser</title>
 <meta name="description" content="Identify the species heard in your sound recordings, in your browser, with nothing to install. Apus uses Perch 2.0, Google's model for animal sounds. Your recordings never leave your computer.">
-<meta name="theme-color" content="#ebe5d4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2a2b21" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5b700">
 <!-- The logo, "Swift and call": drawn in tools/make_icons.py -->
 <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- GitHub Pages cannot send the headers that multi-threaded WebAssembly needs; this service worker adds them -->
 <script src="coi-serviceworker.min.js"></script>
-<!-- The saved day/night choice and display colour, applied before the page is drawn so they do not flash -->
+<!-- The saved day/night choice and band colour, applied before the page is drawn so they do not flash.
+     Colour names saved by older versions are ignored: the band opens in saffron -->
 <script>try { const d = document.documentElement.dataset, t = localStorage.getItem('apus.theme'), p = localStorage.getItem('apus.palette');
-  if (t) d.theme = t; if (p) d.palette = p; } catch { }</script>
-<!-- Michroma for headings, VT323 for the displays: SIL OFL, subset, served from here (fonts/) -->
-<link rel="preload" href="fonts/michroma/Michroma-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/vt323/VT323-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  if (t) d.theme = t; if (['coral', 'sky', 'moss'].includes(p)) d.palette = p; } catch { }</script>
+<!-- Archivo for the name, headings, buttons and figures: SIL OFL, subset, served from here (fonts/) -->
+<link rel="preload" href="fonts/archivo/Archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -33,13 +32,13 @@
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
-  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M7 9h2M7 12h6M9 20.5h6M12 16.5v4"/></symbol>
+  <symbol id="i-band" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
 </svg>
 
 <header class="top">
   <div class="brand">
-    <img class="logo" src="icons/logo.svg" width="44" height="44" alt="">
+    <img class="logo" src="icons/logo.svg" width="68" height="68" alt="">
     <div>
       <h1>Apus</h1>
       <p class="tagline" data-i18n>Identify the species heard in your recordings</p>
@@ -52,13 +51,13 @@
     </div>
     <button type="button" class="icon-button lang-button" id="lang" lang="es" aria-label="Español" title="Español">ES</button>
     <details class="palette-menu" id="palette-menu">
-      <summary class="icon-button" data-i18n-attr="aria-label title" aria-label="Display colour" title="Display colour"><svg aria-hidden="true"><use href="#i-screen"/></svg></summary>
+      <summary class="icon-button" data-i18n-attr="aria-label title" aria-label="Band colour" title="Band colour"><svg aria-hidden="true"><use href="#i-band"/></svg></summary>
       <fieldset class="menu">
-        <legend data-i18n>Display colour</legend>
-        <label><input type="radio" name="palette" value="apus"><span class="chip" data-p="apus"></span><span data-i18n>Green</span></label>
-        <label><input type="radio" name="palette" value="amber"><span class="chip" data-p="amber"></span><span data-i18n>Amber</span></label>
-        <label><input type="radio" name="palette" value="blue"><span class="chip" data-p="blue"></span><span data-i18n>Blue</span></label>
-        <label><input type="radio" name="palette" value="white"><span class="chip" data-p="white"></span><span data-i18n>White</span></label>
+        <legend data-i18n>Band colour</legend>
+        <label><input type="radio" name="palette" value="saffron"><span class="chip" data-p="saffron"></span><span data-i18n>Saffron</span></label>
+        <label><input type="radio" name="palette" value="coral"><span class="chip" data-p="coral"></span><span data-i18n>Coral</span></label>
+        <label><input type="radio" name="palette" value="sky"><span class="chip" data-p="sky"></span><span data-i18n>Sky</span></label>
+        <label><input type="radio" name="palette" value="moss"><span class="chip" data-p="moss"></span><span data-i18n>Moss</span></label>
       </fieldset>
     </details>
     <button type="button" class="icon-button" id="theme" aria-label="Night mode" title="Night mode">
@@ -72,13 +71,6 @@
   <main class="stage">
     <section class="card job" id="recordings" aria-labelledby="recordings-title">
       <div class="drop">
-        <span class="drop-icon" aria-hidden="true"><svg class="tape" viewBox="0 0 92 58">
-          <rect class="shell" x="1" y="1" width="90" height="56" rx="5"/><rect class="label" x="8" y="6" width="76" height="32" rx="2"/>
-          <rect class="stripe" x="8" y="6" width="76" height="7"/><rect class="window" x="24" y="17" width="44" height="15" rx="7.5"/>
-          <circle class="reel" cx="33" cy="24.5" r="5"/><circle class="reel" cx="59" cy="24.5" r="5"/>
-          <circle class="hub" cx="33" cy="24.5" r="2"/><circle class="hub" cx="59" cy="24.5" r="2"/>
-          <path class="foot" d="M20 57 26 44h40l6 13z"/><circle class="hole" cx="38" cy="51" r="2"/><circle class="hole" cx="54" cy="51" r="2"/>
-        </svg></span>
         <div class="drop-text">
           <h2 id="recordings-title" data-i18n>Recordings</h2>
           <p id="recordings-summary"></p>
@@ -218,10 +210,11 @@ rec01.wav,6.0,9.5,Parus major
 rec02.wav,,,</pre>
             <p data-i18n-html><strong>Times.</strong> In seconds from the start of the recording, such as <code>12.5</code> or <code>12,5</code>, or as minutes and seconds, such as <code>1:02.5</code>.</p>
             <p data-i18n-html><strong>Recordings.</strong> Without a recording column, each file is one recording, and its name starts with the recording's name: <code>rec01.txt</code> or <code>rec01.Table.1.selections.txt</code> for <code>rec01.wav</code>. A row with a recording but no species, or an empty file, means you listened and heard nothing.</p>
-            <p data-i18n-html><strong>Species names.</strong> Scientific names or eBird codes. For other names, such as common names, add a synonyms file in Settings.</p>
+            <p data-i18n-html><strong>Species names.</strong> Apus lists every name in the species column and finds Perch's name for each: scientific names, older names, eBird codes and names from your synonyms file. It guesses abbreviations such as <code>TURMER</code>, genus initials such as <code>T. merula</code> and small typos, for you to check. For other names, such as common names, type Perch's name once: Apus remembers it in this browser. Mark labels such as Noise as not a species to leave them out.</p>
             <p data-i18n-html><strong>Annotate everything.</strong> A detection counts as right when its 5 s window overlaps an annotation of the same species in the same recording. Annotate every species you hear, or the detections of the ones you skipped count as false.</p>
           </div>
           <div class="mapping" id="ref-map" hidden></div>
+          <div class="names" id="ref-names" hidden></div>
         </div>
         <div class="file-field stacked drop-field" id="other-field">
           <span class="label label-row" id="other-label"><span data-i18n>Another model's detections (optional)</span><button type="button" class="help" aria-expanded="false" aria-controls="help-other" data-i18n-attr="aria-label" aria-label="About another model's detections">?</button></span>
@@ -239,6 +232,7 @@ rec02.wav,,,</pre>
             <p data-i18n-html>Without a confidence column, every detection counts as certain.</p>
           </div>
           <div class="mapping" id="other-map" hidden></div>
+          <div class="names" id="other-names" hidden></div>
         </div>
         <div class="form-row" id="other-name-row" hidden>
           <div class="field">
@@ -254,7 +248,7 @@ rec02.wav,,,</pre>
         </fieldset>
         <div class="field">
           <label class="switch"><input type="checkbox" role="switch" id="count-unmatched" checked aria-describedby="unmatched-hint"><span data-i18n>Count annotations with a name the model does not know as missed</span></label>
-          <small id="unmatched-hint" data-i18n>Off, they are left out. Either way they are listed in comparison/unmatched_labels.csv. Check it: a typo there needs a synonyms file, and a label that is not a species, such as Noise, counts as missed while this is on.</small>
+          <small id="unmatched-hint" data-i18n>For the names you leave empty in the list of species names. Off, they are left out. Either way they are listed in comparison/unmatched_labels.csv.</small>
         </div>
         <input type="file" id="ref-files-input" multiple accept=".txt,.csv,.tsv,.xlsx,.xlsm,.xls,.ods" hidden>
         <input type="file" id="ref-folder-input" webkitdirectory hidden>

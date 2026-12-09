@@ -71,15 +71,15 @@ $('theme').addEventListener('click', () => {
 });
 systemDark.addEventListener('change', () => { labelTheme(); redrawSpectrograms(); });
 
-// Display colour: the phosphor of the displays (style.css); green unless another is saved
-const PALETTES = ['apus', 'amber', 'blue', 'white'];
+// Band colour: the band across the top, the open tab and the spectrograms (style.css); saffron unless another is saved
+const PALETTES = ['saffron', 'coral', 'sky', 'moss'];
 const menu = $('palette-menu');
 const savedPalette = document.documentElement.dataset.palette;
-menu.querySelector(`input[value="${PALETTES.includes(savedPalette) ? savedPalette : 'apus'}"]`).checked = true;
+menu.querySelector(`input[value="${PALETTES.includes(savedPalette) ? savedPalette : 'saffron'}"]`).checked = true;
 menu.addEventListener('change', (e) => {
   const p = e.target.value;
-  if (p === 'apus') delete document.documentElement.dataset.palette; else document.documentElement.dataset.palette = p;
-  try { if (p === 'apus') localStorage.removeItem('apus.palette'); else localStorage.setItem('apus.palette', p); }
+  if (p === 'saffron') delete document.documentElement.dataset.palette; else document.documentElement.dataset.palette = p;
+  try { if (p === 'saffron') localStorage.removeItem('apus.palette'); else localStorage.setItem('apus.palette', p); }
   catch { /* storage blocked: the choice lasts until the page closes */ }
   redrawSpectrograms();
 });
@@ -185,6 +185,7 @@ const handlers = {
     if (windows >= 20) save('apus.speed', { ...load('apus.speed', {}), [backend]: windows / seconds });
     save('apus.last', { where: saved, at: Date.now() });
     showResults(result, { backend, saved, windows, seconds, folder: state.lastRun.folder });
+    for (const key of ['ref', 'other']) if (state[key]?.preview) requestNames(key);   // the run's species are guessed first
     log([`Timing: ${windows} windows in ${seconds.toFixed(1)} s: preparing audio ${prepSeconds.toFixed(1)} s, ` +
          `model ${modelSeconds.toFixed(1)} s.`]);
     notify(t('Done: {d} detections of {s} species.', { d: sum(result.species, 'detections'), s: result.species.length }));
@@ -215,6 +216,7 @@ const handlers = {
   'tool-status': ({ for: tool, text }) => { const el = toolStatus[tool]; if (el) $(el).textContent = t(text); },
   calibrated: ({ data }) => { state.cal = data; $('cal-status').textContent = ''; renderCal(); renderMethods(); },
   preview: ({ key, file, data }) => gotPreview(key, file, data),
+  names: ({ key, columns, data }) => gotNames(key, columns, data),
   compared: ({ data }) => { state.cmp = data; $('cmp-status').textContent = ''; renderCmp(); renderMethods(); },
   times: ({ data }) => { state.act = data; $('act-status').textContent = ''; renderAct(); },
   inventory: (data) => { state.inventory = data; renderDownload(); },
@@ -224,6 +226,7 @@ const handlers = {
   'export-stopped': () => { endExport(); $('dl-status').textContent = t('Cancelled: nothing was downloaded.'); },
   error: ({ message, for: request, key }) => {
     if (request === 'export') endExport();
+    if (request === 'names' && state[key]) { state[key].names = []; renderNames(key); updateRun(); }   // compare without them
     if (toolStatus[request]) { $(toolStatus[request]).textContent = translatePy(message); return; }
     if (request === 'clip') { clipFailed(key, message); return; }
     if (request === 'check') { state.check = { error: message }; renderCheck(); return; }
@@ -235,7 +238,7 @@ const handlers = {
     if (request === 'run') notify(translatePy(message));
   },
 };
-const toolStatus = { calibrate: 'cal-status', compare: 'cmp-status', preview: 'cmp-status', times: 'act-status',
+const toolStatus = { calibrate: 'cal-status', compare: 'cmp-status', preview: 'cmp-status', names: 'cmp-status', times: 'act-status',
                      species: 'cal-status', inventory: 'dl-status', plan: 'clip-plan', export: 'dl-status' };
 
 // A confirmation that names its consequence; resolves true when the user picks `yes`
@@ -920,7 +923,7 @@ function clipFailed(key, message) {
   const li = $('dets')?.querySelector(`li.det[data-key="${CSS.escape(key)}"]`);
   if (li) li.querySelector('.spec').dataset.error = translatePy(message);
 }
-function lut() {                                     // low energy in the display's glass, high energy in its phosphor
+function lut() {                                     // low energy in the dark ground, high energy in the band colour
   const css = getComputedStyle(document.documentElement);
   const rgb = (v) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = css.getPropertyValue(v).trim(); c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const lo = rgb('--spec-lo'), hi = rgb('--spec-hi');
@@ -1047,7 +1050,7 @@ function setCompareFiles(key, items, folder) {
   $('cmp-status').textContent = '';
   const name = folder ? items[0].rel.split('/')[0]
     : tables.length === 1 ? tables[0].file.name : tn(tables.length, '{n} file', '{n} files');
-  state[key] = { items: tables, folder, name, preview: null, cols: {} };
+  state[key] = { items: tables, folder, name, preview: null, cols: {}, names: null };
   compareNames();
   requestPreview(key, '');
   updateRun();
@@ -1073,6 +1076,7 @@ function gotPreview(key, file, data) {
   s.cols = { sheet: data.sheet };
   for (const [role] of ROLES[key]) s.cols[role] = data.columns.includes(saved[role]) ? saved[role] : data.guess[role];
   renderMapping(key);
+  requestNames(key);
   updateRun();
 }
 function mappingProblem(key) {
@@ -1114,6 +1118,125 @@ for (const key of ['ref', 'other']) {
     save(`apus.cols.${key}`, s.cols);
     renderMapping(key);
     $(`${key}-col-${role}`).focus();
+    requestNames(key);
+    updateRun();
+  });
+}
+
+// Species names: every name in the chosen species column, with Perch's name for it. Apus finds what it can
+// (Perch's own names, the synonyms file, older names, eBird codes) and guesses some of the rest; the user
+// checks the guesses, types Perch's name for the others, or leaves out what is not a species.
+const FOUND = { 'Perch name': "Perch's name", 'synonyms file': 'From your synonyms file',
+                taxonomy: 'An older name of the species', 'eBird code': 'eBird code' };
+const GUESSED = { abbreviation: 'Guessed from an abbreviation: check it.', 'genus initial': 'Guessed from a genus initial: check it.',
+                  'close spelling': 'Guessed from a close spelling: check it.' };
+const nameKey = (text) => String(text).replace(/[\s_]+/g, ' ').trim().toLowerCase();
+let perchIndex = new Map();
+function perchName(text) {                         // Perch's own spelling of what the user typed, or null
+  if (perchIndex.size !== state.names.length) perchIndex = new Map(state.names.map((n) => [nameKey(n), n]));
+  return perchIndex.get(nameKey(text)) ?? null;
+}
+function requestNames(key) {
+  const s = state[key];
+  if (!s) return;
+  s.names = null;
+  renderNames(key);
+  if (mappingProblem(key)) return;
+  worker.postMessage({ type: 'names', key, files: asFiles(key, s), root: `${key}/${s.name}`, columns: s.cols });
+}
+function gotNames(key, columns, data) {
+  const s = state[key];
+  if (!s || JSON.stringify(columns) !== JSON.stringify(s.cols)) return;      // the columns changed since
+  const saved = load('apus.names', {});
+  s.names = data.map((r) => {
+    if (FOUND[r.how]) return { ...r, found: true };
+    const mine = saved[nameKey(r.label)];
+    return mine ? { ...r, text: mine.text, out: key === 'ref' && mine.out, mine: true }
+      : { ...r, text: r.name || '', out: false, mine: false };
+  }).sort((a, b) => Boolean(a.found || a.text) - Boolean(b.found || b.text));    // those still empty first
+  renderNames(key);
+  updateRun();
+}
+function nameStatus(r) {
+  if (r.out) return [t('Left out: not a species.')];
+  if (!r.text) return [r.maybe.length > 1 ? t('Several names fit: choose one.') : t('Not found. Type its name in Perch, or leave it empty.')];
+  if (!perchName(r.text)) return [t('This is not one of Perch\'s names.'), 'field-error'];
+  return r.mine ? [t('Your choice, remembered in this browser.')] : [t(GUESSED[r.how] || ''), 'nm-check'];
+}
+function namesProblem(key) {
+  const s = state[key];
+  if (!s.names) return t('Reading the species names…');
+  const bad = s.names.find((r) => !r.found && !r.out && r.text && !perchName(r.text));
+  return bad ? t('"{text}", for {label}, is not one of Perch\'s names.', { text: bad.text, label: bad.label }) : '';
+}
+function chosenNames(key) {                        // what the comparison needs: the names Apus did not find itself
+  return (state[key]?.names || []).filter((r) => !r.found && (r.out || r.text)).map((r) => ({
+    label: r.label, name: r.out ? null : perchName(r.text), how: r.out ? 'left out' : r.mine ? 'yours' : r.how }));
+}
+function renderNames(key) {
+  const s = state[key], box = $(`${key}-names`);
+  box.hidden = !s || Boolean(mappingProblem(key));
+  if (box.hidden) return;
+  if (!s.names) { box.innerHTML = `<p class="hint">${esc(t('Reading the species names…'))}</p>`; return; }
+  if (!document.getElementById('perch-names') && state.names.length) {      // one list of Perch's names to pick from
+    const list = document.createElement('datalist');
+    list.id = 'perch-names';
+    list.innerHTML = state.names.map((n) => `<option value="${esc(n)}">`).join('');
+    document.body.append(list);
+  }
+  const focus = box.contains(document.activeElement) ? document.activeElement.id : null;
+  const open = s.names.map((r, i) => [r, i]).filter(([r]) => !r.found), found = s.names.filter((r) => r.found);
+  const rows = open.map(([r, i]) => {
+    const id = `${key}-nm-${i}`, [status, kind = 'hint'] = nameStatus(r), bad = kind === 'field-error';
+    const maybe = !r.out && !r.text && r.maybe.length > 1 ? `<span class="nm-maybe">${r.maybe.map((n, j) =>
+      `<button type="button" class="link sp" id="${id}-m${j}" data-i="${i}" data-pick="${esc(n)}">${esc(n)}</button>`).join(' ')}</span>` : '';
+    return `<li><span class="nm-label"><span class="nm-text">${esc(r.label)}</span><small>${esc(tn(r.rows, '{n} row', '{n} rows'))}</small></span>` +
+      `<span class="nm-pick"><input type="text" id="${id}" data-i="${i}" list="perch-names" value="${esc(r.text)}" autocomplete="off" spellcheck="false"` +
+      ` aria-label="${esc(t('Perch\'s name for {label}', { label: r.label }))}" aria-describedby="${id}-how"${bad ? ' aria-invalid="true"' : ''}${r.out ? ' disabled' : ''}>` +
+      `<small id="${id}-how" class="${kind}">${esc(status)}</small>${maybe}` +
+      (key === 'ref' ? `<label class="check nm-out"><input type="checkbox" id="${id}-out" data-out="${i}"${r.out ? ' checked' : ''}><span>${esc(t('Not a species: leave out'))}</span></label>` : '') +
+      '</span></li>';
+  }).join('');
+  box.innerHTML = `<h4>${esc(t('Species names'))}</h4>` +
+    `<p class="hint">${esc(open.length ? t('{n} names in the species column. Apus found Perch\'s name for {k}. Check the others.', { n: num(s.names.length), k: num(found.length) })
+      : t('Apus found Perch\'s name for all {n} names in the species column.', { n: num(s.names.length) }))}</p>` +
+    (open.length ? `<ul class="name-list">${rows}</ul>` +
+      `<p class="hint">${esc(t(key === 'ref' ? 'A name left empty counts as missed, or is left out, as the switch below says.' : 'A name left empty counts as a false detection.'))} ` +
+      `${esc(t('Your choices are kept in this browser, and listed with the results in comparison/name_mapping.csv.'))}</p>` : '') +
+    (found.length ? `<details class="nm-found"${s.foundOpen ? ' open' : ''}><summary>${esc(tn(found.length, 'The {n} name Apus found', 'The {n} names Apus found'))}</summary>` +
+      `<ul>${found.map((r) => `<li><span>${esc(r.label)}</span> <span class="sp">${esc(r.name)}</span> <small>${esc(t(FOUND[r.how]))}</small></li>`).join('')}</ul></details>` : '');
+  if (focus) $(focus)?.focus();
+}
+for (const key of ['ref', 'other']) {
+  const box = $(`${key}-names`);
+  const remember = (r) => {
+    const saved = load('apus.names', {});
+    saved[nameKey(r.label)] = { text: r.text, out: r.out };
+    save('apus.names', saved);
+  };
+  box.addEventListener('change', (e) => {
+    const s = state[key], el = e.target;
+    if (el.dataset.out != null) {
+      const r = s.names[el.dataset.out];
+      Object.assign(r, { out: el.checked, mine: true });
+      remember(r);
+    } else if (el.dataset.i != null) {
+      const r = s.names[el.dataset.i], text = el.value.trim();
+      Object.assign(r, { text: perchName(text) || text, mine: true });
+      remember(r);
+    } else return;
+    renderNames(key);
+    updateRun();
+  });
+  box.addEventListener('toggle', (e) => { if (e.target.matches('.nm-found')) state[key].foundOpen = e.target.open; }, true);
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pick]');
+    if (!b) return;
+    const r = state[key].names[b.dataset.i];
+    Object.assign(r, { text: b.dataset.pick, mine: true });
+    remember(r);
+    renderNames(key);
+    $(`${key}-nm-${b.dataset.i}`).focus();
     updateRun();
   });
 }
@@ -1124,6 +1247,7 @@ function compareNames() {
       : s.folder ? `${s.name} (${tn(s.items.length, '{n} file', '{n} files')})` : s.name;
     $(`${key}-field`).classList.toggle('set', Boolean(s));
     renderMapping(key);
+    renderNames(key);
   }
   $('clear-other').hidden = !state.other;
   $('other-name-row').hidden = !state.other;
@@ -1154,7 +1278,8 @@ for (const key of ['ref', 'other']) {
   });
 }
 $('clear-other').addEventListener('click', () => { state.other = null; compareNames(); updateRun(); });
-const compareReady = () => Boolean(state.ref && !mappingProblem('ref') && (!state.other || !mappingProblem('other')));
+const fieldReady = (key) => !mappingProblem(key) && !namesProblem(key);
+const compareReady = () => Boolean(state.ref && fieldReady('ref') && (!state.other || fieldReady('other')));
 for (const r of document.querySelectorAll('input[name="annotated"]')) r.checked = r.value === load('apus.annotated', 'table');
 document.querySelectorAll('input[name="annotated"]').forEach((r) => r.addEventListener('change', () => save('apus.annotated', r.value)));
 $('cmp-run').addEventListener('click', () => {
@@ -1163,7 +1288,8 @@ $('cmp-run').addEventListener('click', () => {
                        reference: `ref/${state.ref.name}`, other: state.other ? `other/${state.other.name}` : null,
                        otherName: $('other-model-name').value.trim() || 'BirdNET', countUnmatched: $('count-unmatched').checked,
                        options: { reference: state.ref.cols, other: state.other?.cols ?? null,
-                                  annotated: document.querySelector('input[name="annotated"]:checked').value } });
+                                  annotated: document.querySelector('input[name="annotated"]:checked').value,
+                                  names: { reference: chosenNames('ref'), other: chosenNames('other') } } });
 });
 const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)'];
 function lineChart({ series, xLabel, yLabel, title, marks = [] }) {   // x and y from 0 to 1
