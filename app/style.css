@@ -3,8 +3,8 @@
    panels and no borders (ADR 0012). Colours, sizes, radii, shadows and fonts are tokens here; the rules below use only
    the tokens. The page and the header have a day set (-l) and a night set (-d); the theme picks one. Apricot, the field
    colour, also marks the open tab, the main action at night and the spectrograms. tools/check_contrast.py checks every
-   pair that must contrast. Archivo: SIL OFL, subset, in fonts/. */
-@font-face { font-family: "Archivo"; src: url("fonts/archivo/Archivo.woff2") format("woff2"); font-weight: 500 850; font-display: swap; }
+   pair that must contrast. Jost, for the name, headings, buttons, tabs and figures (ADR 0014): SIL OFL, subset, in fonts/. */
+@font-face { font-family: "Jost"; src: url("fonts/jost/Jost.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
 :root {
   /* The field colour, apricot, with its forest-green inks: the same by day and by night */
   --field: #f0a25e; --field-ink: #16302b; --field-ink-2: #2b4a42; --field-hover: #f6b97f;
@@ -60,7 +60,7 @@
 
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-italic: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;   /* Segoe UI Variable has no italic face */
-  --font-display: "Archivo", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Jost", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --fs-xs: 0.75rem;           /* tags */
   --fs-sm: 0.8125rem;         /* captions, the footer */
@@ -69,8 +69,9 @@
   --fs-lg: 1.0625rem;
   --fs-xl: 1.375rem;          /* headings */
   --fs-num: 2.25rem;          /* the counts and the percentage */
-  --fs-name: 4.5rem;          /* the name in the header */
-  --fs-name-sm: 3.5rem;       /* the name on a phone */
+  --fs-name: 5.25rem;         /* the name in the header */
+  --fs-name-sm: 3.875rem;     /* the name on a phone */
+  --fs-tagline: 1.1875rem;    /* the line under the name; --fs-lg on a phone */
   --fs-chart: 11px;           /* text inside charts */
   --fs-code: 0.86em;
   --r-xs: 2px;                /* bar ends, small marks */
@@ -85,6 +86,10 @@
   --shadow-pop: 0 8px 24px var(--shade);   /* menus and dialogs, the only things that float */
   --press: 150ms;
   --fill-time: 250ms;         /* a progress bar moving on */
+  --fly-time: 1300ms;         /* the swifts flying in, once, when the page opens */
+  --trail: 0.55;              /* the scream trail: its newer half, its older half, the path under it */
+  --trail-old: 0.33;
+  --trail-line: 0.5;
 }
 /* Day */
 :root {
@@ -156,24 +161,52 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 /* ── The header: the name over a dusk sky; the model's status and the buttons in one capsule ────────────── */
 .top, .layout, footer { max-width: 1340px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 .top { position: relative; overflow: hidden; max-width: none; display: flex; align-items: flex-start; justify-content: space-between;
-       gap: 12px 16px; min-height: 184px; padding: 24px max(24px, calc((100% - 1292px) / 2)); background: var(--sky-1); color: var(--head-ink); }
-/* The scene is drawn wider than any laptop, anchored at the bottom right, so it is cropped on the left and never scaled */
-.scene { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: none; pointer-events: none; }
+       gap: 12px 16px; min-height: 184px; padding: 24px max(24px, calc((100% - 1292px) / 2)) 72px; background: var(--sky-1);
+       color: var(--head-ink); }
+/* The scene is drawn wider than any laptop, anchored at the bottom right, so it is cropped on the left and never scaled.
+   It sits on the header's foot, and the text ends 72 px above it, clear of the sky's first step at 60 px */
+.scene { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 184px; fill: none; stroke: none; pointer-events: none; }
 .scene .sky-2 { fill: var(--sky-2); } .scene .sky-3 { fill: var(--sky-3); } .scene .sun { fill: var(--sun); }
 .scene .hills { fill: var(--hills); } .scene .town { fill: var(--town); } .scene .window { fill: var(--window); }
 .scene .swifts { fill: var(--swift); }
+.scene .trail { stroke: var(--swift); stroke-width: 1.2; opacity: var(--trail); }
+.scene .trail.old { opacity: var(--trail-old); }
+.scene .trail .line { stroke-width: 1; opacity: var(--trail-line); }
+.scene .stars { display: none; fill: var(--sun); }      /* night only */
+:root[data-theme="dark"] .scene .stars { display: inline; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .scene .stars { display: inline; } }
 .brand, .top-right { position: relative; }
-h1 { font-size: var(--fs-name); line-height: 1; letter-spacing: -0.03em; font-weight: 850; }
-.tagline { margin-top: 8px; font-size: var(--fs-lg); font-weight: 500; }
+h1 { font-size: var(--fs-name); line-height: 0.92; letter-spacing: -0.025em; }
+.tagline { margin-top: 8px; font-family: var(--font-display); font-size: var(--fs-tagline); font-weight: 500; line-height: 1.25;
+           text-wrap: balance; }
 .top-right { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; padding: 4px; border-radius: var(--r-pill);
              background: var(--pill-bg); color: var(--pill-ink); }
 .top-right .pill { flex: 0 1 auto; min-width: 0; }
 #model-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* a narrow screen shortens it */
-@media (max-width: 1100px) { .scene .west { display: none; } }   /* the swifts nearest the name, where they would touch it */
+/* What would touch the name or a wrapped tagline: the fast pair below 1101 px, the trail's older half below 1340 px and
+   all of it below 1200 px, and two swifts and four stars between 761 and 1000 px, where the tagline takes two lines */
+@media (max-width: 1100px) { .scene .west { display: none; } }
+@media (max-width: 1339px) { .scene .trail.old { display: none; } }
+@media (max-width: 1199px) { .scene .trail { display: none; } }
+@media (min-width: 761px) and (max-width: 1000px) { .scene .mid { display: none; } }
+/* One flight when the page opens: the swifts sweep in, then the trail appears; all still by 1.75 s, and never with
+   reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .scene .fly { animation: fly-in var(--fly-time) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .scene .fly:nth-child(2) { animation-delay: 260ms; }
+  .scene .fly:nth-child(3) { animation-delay: 380ms; }
+  .scene .fly:nth-child(4) { animation-delay: 300ms; }
+  .scene .fly:nth-child(5) { animation-delay: 450ms; }
+  .scene .fly:nth-child(6) { animation-delay: 200ms; animation-duration: 900ms; }
+  .scene .trail { animation: trail-in 700ms 900ms ease-out both; }
+}
+@keyframes fly-in { from { transform: translate(-56px, 18px); opacity: 0; } }
+@keyframes trail-in { from { opacity: 0; } }
 @media (max-width: 760px) {
   .top { flex-direction: column; align-items: stretch; gap: 16px; min-height: 0; padding-bottom: 112px; }
-  .scene { top: auto; height: 120px; }
+  .scene { height: 120px; }
   h1 { font-size: var(--fs-name-sm); }
+  .tagline { font-size: var(--fs-lg); }
   .top-right .pill { margin-right: auto; }      /* the status on the left, the two buttons together on the right */
 }
 
@@ -214,7 +247,6 @@ h1 { font-size: var(--fs-name); line-height: 1; letter-spacing: -0.03em; font-we
   .top, .layout, footer { padding-left: 16px; padding-right: 16px; }
   .card { padding: 20px 16px; }
   .panel { padding: 20px 16px 8px; }
-  .tagline { display: none; }
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────────────────────────────────── */

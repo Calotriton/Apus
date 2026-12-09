@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apus · Perch 2.0 in your browser</title>
-<meta name="description" content="Identify the species heard in your sound recordings, in your browser, with nothing to install. Apus uses Perch 2.0, Google's model for animal sounds. Your recordings never leave your computer.">
+<meta name="description" content="Identify the species in your recordings with Perch 2.0, Google's model for animal sounds, in your browser, with nothing to install. Your recordings never leave your computer.">
 <meta name="theme-color" content="#f8e6c4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141d33" media="(prefers-color-scheme: dark)">
 <!-- The icons, a swift on apricot: drawn in tools/make_icons.py -->
@@ -17,8 +17,8 @@
      versions is gone: its saved choice (apus.palette) is cleared -->
 <script>try { const t = localStorage.getItem('apus.theme'); if (t) document.documentElement.dataset.theme = t;
   localStorage.removeItem('apus.palette'); } catch { }</script>
-<!-- Archivo for the name, headings, buttons and figures: SIL OFL, subset, served from here (fonts/) -->
-<link rel="preload" href="fonts/archivo/Archivo.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Jost for the name, headings, buttons, tabs and figures: SIL OFL, subset, served from here (fonts/) -->
+<link rel="preload" href="fonts/jost/Jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -37,19 +37,31 @@
 </svg>
 
 <header class="top">
-  <!-- A town at dusk with swifts around its bell tower; the colours are tokens in style.css, the swift is the one in tools/make_icons.py -->
+  <!-- A town at dusk with swifts around its bell tower, in three poses (#swift, the glide, is the one in tools/make_icons.py).
+       A fast pair dives toward the tower, its scream trailing behind as a waveform; stars come out at night. The colours
+       are tokens in style.css, which also hides the parts that would touch the text at some widths -->
   <svg class="scene" viewBox="0 0 2560 184" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-    <defs><path id="swift" d="M50 34C47 34 45.5 36 45 39C33 37 16 45 3 66C17 54 33 49 44.5 50C45 56 45 61 42.5 69L50 60.5L57.5 69C55 61 55 56 55.5 50C67 49 83 54 97 66C84 45 67 37 55 39C54.5 36 53 34 50 34Z"/></defs>
+    <defs><path id="swift" d="M50 34C47 34 45.5 36 45 39C33 37 16 45 3 66C17 54 33 49 44.5 50C45 56 45 61 42.5 69L50 60.5L57.5 69C55 61 55 56 55.5 50C67 49 83 54 97 66C84 45 67 37 55 39C54.5 36 53 34 50 34Z"/><path id="swift-swept" d="M50 28C47.5 28 46 30 45.6 33C39 37 25 51 9 79C23 63 36 53 45.5 50C46 56 45.6 61 43.6 68L50 62.5L56.4 68C54.4 61 54 56 54.5 50C64 53 77 63 91 79C75 51 61 37 54.4 33C54 30 52.5 28 50 28Z"/><path id="swift-raised" d="M50 40C48 40 46.5 42 46 44.5C38 42 23 35 8 24C20 39 34 48 45.5 52C46 57 45.5 62 44 68L50 62L56 68C54.5 62 54 57 54.5 52C66 48 80 39 92 24C77 35 62 42 54 44.5C53.5 42 52 40 50 40Z"/></defs>
     <rect class="sky-2" y="124" width="2560" height="60"/><rect class="sky-3" y="148" width="2560" height="36"/>
     <circle class="sun" cx="2180" cy="160" r="56"/>
+    <g class="stars"><circle class="mid" cx="2028" cy="60" r="1.7"/><circle class="mid" cx="2132" cy="70" r="1.2"/><circle class="mid" cx="2206" cy="54" r="1.9"/><circle cx="2356" cy="62" r="1.3"/><circle cx="2446" cy="76" r="1.7"/><circle cx="2534" cy="58" r="1.2"/><circle class="mid" cx="2084" cy="88" r="1.0"/></g>
     <path class="hills" d="M0 184V158C200 146 420 150 640 156S960 144 1200 150S1480 142 1580 158S1880 140 2020 150S2320 142 2560 156V184Z"/>
     <path class="town" d="M0 184V176H1640V168H1680L1700 158L1720 168H1820V172H2000V162L2025 150L2050 162V170H2140V166H2270V92L2292 70L2314 92V166H2330V172H2420V160L2450 146L2480 160V174H2560V184Z"/>
     <rect class="window" x="2284" y="104" width="16" height="24" rx="8"/>
-    <g class="swifts"><use href="#swift" class="west" transform="translate(2000 88) rotate(8) scale(0.3) translate(-50 -50)"/><use href="#swift" class="west" transform="translate(2080 96) rotate(-12) scale(0.44) translate(-50 -50)"/><use href="#swift" class="west" transform="translate(2095 128) rotate(-14) scale(0.2) translate(-50 -50)"/><use href="#swift" transform="translate(2335 136) rotate(6) scale(0.16) translate(-50 -50)"/><use href="#swift" transform="translate(2382 104) rotate(10) scale(0.34) translate(-50 -50)"/><use href="#swift" transform="translate(2460 124) rotate(-6) scale(0.24) translate(-50 -50)"/></g>
+    <g class="trail old"><path class="line" d="M1730 121Q1815.0 121.5 1890.0 118.25"/><path d="M1732.7 120.8v0.4M1735.4 120.5v1.1M1738.1 120.0v2.1M1740.8 120.0v2.1M1743.5 119.6v3.0M1746.2 119.6v2.9M1748.9 119.9v2.3M1751.6 119.9v2.3M1754.3 120.5v1.2M1756.9 120.8v0.5M1775.5 120.7v0.5M1778.1 120.2v1.5M1780.8 119.6v2.7M1783.4 118.9v4.1M1786.0 119.2v3.4M1788.6 119.1v3.7M1791.2 118.9v4.0M1794.0 119.0v3.7M1796.7 119.8v2.1M1799.5 120.4v0.7M1818.6 120.0v0.9M1821.3 119.5v1.9M1824.0 118.2v4.2M1826.7 118.2v4.3M1829.3 118.0v4.5M1832.0 117.9v4.5M1834.7 117.9v4.5M1837.4 117.8v4.5M1840.0 118.9v2.2M1842.7 119.4v0.9M1861.1 118.8v1.0M1863.8 117.9v2.7M1866.4 116.9v4.6M1869.0 116.7v4.7M1871.7 116.3v5.3M1874.4 116.0v5.7M1877.2 115.6v6.4M1879.9 116.3v4.7M1882.6 117.1v2.9M1885.3 117.9v1.1"/></g>
+    <g class="trail"><path class="line" d="M1890.0 118.25Q1965.0 115.0 2030 108"/><path d="M1904.2 117.0v1.2M1906.8 115.9v3.2M1909.5 114.3v6.1M1912.1 113.4v7.5M1914.8 113.6v6.9M1917.4 112.9v8.1M1920.0 113.2v7.2M1922.7 113.3v6.6M1925.3 114.4v4.1M1927.9 115.7v1.2M1946.7 114.3v1.7M1949.4 113.3v3.4M1952.1 111.7v6.1M1954.8 110.1v9.0M1957.4 110.6v7.7M1960.1 109.7v9.1M1962.8 110.7v6.7M1965.4 110.3v7.1M1968.1 111.2v4.8M1970.7 112.7v1.5M1989.0 111.0v1.8M1991.7 109.6v4.3M1994.4 107.5v7.9M1997.1 106.4v9.7M1999.8 105.6v10.8M2002.5 105.6v10.3M2005.2 105.0v10.9M2007.9 105.7v9.1M2010.5 107.5v4.9M2013.2 108.8v1.8"/></g>
+    <g class="swifts">
+      <g class="fly"><use href="#swift" transform="translate(2400 100) rotate(6) scale(0.5) translate(-50 -50)"/></g>
+      <g class="fly mid"><use href="#swift-raised" transform="translate(2166 92) rotate(-10) scale(0.26) translate(-50 -50)"/></g>
+      <g class="fly mid"><use href="#swift-swept" transform="translate(2236 64) rotate(4) scale(0.14) translate(-50 -50)"/></g>
+      <g class="fly"><use href="#swift" transform="translate(2338 130) rotate(-8) scale(0.12) translate(-50 -50)"/></g>
+      <g class="fly"><use href="#swift-raised" transform="translate(2122 124) rotate(10) scale(0.12) translate(-50 -50)"/></g>
+      <g class="fly west"><use href="#swift-swept" transform="translate(2062 104) rotate(64) scale(0.3) translate(-50 -50)"/><use href="#swift-swept" transform="translate(2096 94) rotate(58) scale(0.24) translate(-50 -50)"/></g>
+    </g>
   </svg>
   <div class="brand">
     <h1>Apus</h1>
-    <p class="tagline" data-i18n>Identify the species heard in your recordings</p>
+    <p class="tagline" data-i18n>Identify the species in your recordings with Perch 2.0</p>
   </div>
   <div class="top-right">
     <div id="model" class="pill" role="status" aria-live="polite">

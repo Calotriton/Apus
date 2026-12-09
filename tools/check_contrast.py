@@ -22,10 +22,12 @@ MARKS = [("field-line", s) for s in SURF] +         [(m, s) for m in ["accent", 
 FIELD_TEXT = [("on-primary", "primary"), ("on-primary", "primary-hover"), ("field-ink", "field"), ("field-ink-2", "field"),
               ("field-ink", "field-hover"), ("field", "spec-lo")]
 FIELD_MARKS = [(m, s) for m in ["primary", "bar"] for s in ["surface", "inset"]] +               [("field", "spec-lo"), ("spec-mark", "spec-lo"), ("field-ink", "field")]
-# The header: the name and tagline over the stepped sky, the swifts and the town against it
+# The header: the name and tagline over the stepped sky (they sit on sky-1 at every width; the lower steps are kept as a
+# margin), the swifts and the town against it, and the stars at night
 SKY = ["sky-1", "sky-2", "sky-3"]
 HEAD_TEXT = [("head-ink", s) for s in SKY]
 HEAD_MARKS = [(m, s) for m in ["swift", "town"] for s in SKY] + [("town", "hills")]
+NIGHT_MARKS = [("sun", "sky-1")]          # the stars, drawn in the moon's colour
 # The capsule: the model's status and the buttons, with their hover, the loading dot, the progress and the focus ring
 PILL_TEXT = [("pill-ink", "pill-bg"), ("pill-warn", "pill-bg"), ("pill-ink", "pill-hover")]
 PILL_MARKS = [("pill-ok", "pill-bg"), ("field-ink-2", "pill-bg"), ("pill-warn", "pill-bg"), ("pill-ink", "pill-track"),
@@ -54,6 +56,11 @@ def luminance(hex_):
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
 
 
+def over(fg, bg, alpha):
+    """fg drawn at alpha opacity over bg, as one colour"""
+    return "#" + "".join(f"{round(alpha * int(fg[i:i + 2], 16) + (1 - alpha) * int(bg[i:i + 2], 16)):02x}" for i in (1, 3, 5))
+
+
 def ratio(a, b):
     la, lb = sorted([luminance(a), luminance(b)], reverse=True)
     return (la + 0.05) / (lb + 0.05)
@@ -78,6 +85,11 @@ for theme in ["l", "d"]:
     failed |= report(f"apricot {when} marks", FIELD_MARKS, get, 3.0)
     failed |= report(f"header {when} text", HEAD_TEXT, get, 4.5)
     failed |= report(f"header {when} marks", HEAD_MARKS, get, 3.0)
+    if theme == "d":
+        failed |= report("header night stars", NIGHT_MARKS, get, 3.0)
+    # The scream trail is decoration at partial opacity: reported, not required
+    trail = over(get("swift"), get("sky-1"), float(get("trail")))
+    print(f"{'header ' + when + ' trail':28} {ratio(trail, get('sky-1')):5.2f} (newer half on sky-1; decoration, not required)")
 get = getter(t, "l")
 failed |= report("capsule text", PILL_TEXT, get, 4.5)
 failed |= report("capsule marks", PILL_MARKS, get, 3.0)

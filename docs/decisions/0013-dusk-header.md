@@ -1,5 +1,5 @@
 # 0013. Dusk header: a town at dusk with swifts, in forest green and apricot
-Status: Accepted
+Status: Accepted, partly superseded by 0014 (the font, the swifts, the tagline and the header height)
 Date: 2026-12-09
 
 ## Context

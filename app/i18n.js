@@ -142,7 +142,7 @@ export function translatePy(text) {
 
 const ES = {
   'Apus · Perch 2.0 in your browser': 'Apus · Perch 2.0 en tu navegador',
-  'Identify the species heard in your recordings': 'Identifica las especies que se oyen en tus grabaciones',
+  'Identify the species in your recordings with Perch 2.0': 'Identifica las especies de tus grabaciones con Perch 2.0',
   'Recordings': 'Grabaciones',
   'Choose a folder': 'Elegir una carpeta',
   'Choose files': 'Elegir archivos',
