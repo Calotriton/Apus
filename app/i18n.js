@@ -491,11 +491,6 @@ const ES = {
     'Para los nombres que dejes vacíos en la lista de nombres de especie. Desactivado, quedan fuera. En ambos casos aparecen en comparison/unmatched_labels.csv.',
 
   // Version 0.3: colours, the Download tab, the clips' choices, columns in Compare, the swift's call
-  'Band colour': 'Color de la franja',
-  'Saffron': 'Azafrán',
-  'Coral': 'Coral',
-  'Sky': 'Cielo',
-  'Moss': 'Musgo',
   'After a run: the counts, the most detected species, and tables you can sort. In the Download tab you choose what to take: detections, summaries, Raven tables, audio clips and more.':
     'Tras un análisis: los recuentos, las especies más detectadas y tablas que puedes ordenar. En la pestaña Descargar eliges qué llevarte: detecciones, resúmenes, tablas de Raven, fragmentos de audio y más.',
   'Download': 'Descargar',

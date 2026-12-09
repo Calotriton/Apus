@@ -71,23 +71,6 @@ $('theme').addEventListener('click', () => {
 });
 systemDark.addEventListener('change', () => { labelTheme(); redrawSpectrograms(); });
 
-// Band colour: the band across the top, the open tab and the spectrograms (style.css); saffron unless another is saved
-const PALETTES = ['saffron', 'coral', 'sky', 'moss'];
-const menu = $('palette-menu');
-const savedPalette = document.documentElement.dataset.palette;
-menu.querySelector(`input[value="${PALETTES.includes(savedPalette) ? savedPalette : 'saffron'}"]`).checked = true;
-menu.addEventListener('change', (e) => {
-  const p = e.target.value;
-  if (p === 'saffron') delete document.documentElement.dataset.palette; else document.documentElement.dataset.palette = p;
-  try { if (p === 'saffron') localStorage.removeItem('apus.palette'); else localStorage.setItem('apus.palette', p); }
-  catch { /* storage blocked: the choice lasts until the page closes */ }
-  redrawSpectrograms();
-});
-document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-menu.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
-});
-
 function labelLang() {                               // the button offers the other language, named in it
   const other = getLang() === 'es' ? ['en', 'EN', 'English'] : ['es', 'ES', 'Español'];
   $('lang').textContent = other[1];
@@ -923,7 +906,7 @@ function clipFailed(key, message) {
   const li = $('dets')?.querySelector(`li.det[data-key="${CSS.escape(key)}"]`);
   if (li) li.querySelector('.spec').dataset.error = translatePy(message);
 }
-function lut() {                                     // low energy in the dark ground, high energy in the band colour
+function lut() {                                     // low energy in the dark ground, high energy in apricot
   const css = getComputedStyle(document.documentElement);
   const rgb = (v) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = css.getPropertyValue(v).trim(); c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
   const lo = rgb('--spec-lo'), hi = rgb('--spec-hi');

@@ -1,5 +1,5 @@
 # 0012. Colour field: a plain page under one coloured band
-Status: Accepted
+Status: Accepted, partly superseded by 0013 (the band, its colour menu, the logo and the icons)
 Date: 2026-12-04
 
 ## Context

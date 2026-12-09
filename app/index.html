@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apus · Perch 2.0 in your browser</title>
 <meta name="description" content="Identify the species heard in your sound recordings, in your browser, with nothing to install. Apus uses Perch 2.0, Google's model for animal sounds. Your recordings never leave your computer.">
-<meta name="theme-color" content="#f5b700">
-<!-- The logo, "Swift and call": drawn in tools/make_icons.py -->
+<meta name="theme-color" content="#f8e6c4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141d33" media="(prefers-color-scheme: dark)">
+<!-- The icons, a swift on apricot: drawn in tools/make_icons.py -->
 <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- GitHub Pages cannot send the headers that multi-threaded WebAssembly needs; this service worker adds them -->
 <script src="coi-serviceworker.min.js"></script>
-<!-- The saved day/night choice and band colour, applied before the page is drawn so they do not flash.
-     Colour names saved by older versions are ignored: the band opens in saffron -->
-<script>try { const d = document.documentElement.dataset, t = localStorage.getItem('apus.theme'), p = localStorage.getItem('apus.palette');
-  if (t) d.theme = t; if (['coral', 'sky', 'moss'].includes(p)) d.palette = p; } catch { }</script>
+<!-- The saved day/night choice, applied before the page is drawn so it does not flash. The colour menu of older
+     versions is gone: its saved choice (apus.palette) is cleared -->
+<script>try { const t = localStorage.getItem('apus.theme'); if (t) document.documentElement.dataset.theme = t;
+  localStorage.removeItem('apus.palette'); } catch { }</script>
 <!-- Archivo for the name, headings, buttons and figures: SIL OFL, subset, served from here (fonts/) -->
 <link rel="preload" href="fonts/archivo/Archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -32,17 +33,23 @@
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
-  <symbol id="i-band" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
 </svg>
 
 <header class="top">
+  <!-- A town at dusk with swifts around its bell tower; the colours are tokens in style.css, the swift is the one in tools/make_icons.py -->
+  <svg class="scene" viewBox="0 0 2560 184" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <defs><path id="swift" d="M50 34C47 34 45.5 36 45 39C33 37 16 45 3 66C17 54 33 49 44.5 50C45 56 45 61 42.5 69L50 60.5L57.5 69C55 61 55 56 55.5 50C67 49 83 54 97 66C84 45 67 37 55 39C54.5 36 53 34 50 34Z"/></defs>
+    <rect class="sky-2" y="124" width="2560" height="60"/><rect class="sky-3" y="148" width="2560" height="36"/>
+    <circle class="sun" cx="2180" cy="160" r="56"/>
+    <path class="hills" d="M0 184V158C200 146 420 150 640 156S960 144 1200 150S1480 142 1580 158S1880 140 2020 150S2320 142 2560 156V184Z"/>
+    <path class="town" d="M0 184V176H1640V168H1680L1700 158L1720 168H1820V172H2000V162L2025 150L2050 162V170H2140V166H2270V92L2292 70L2314 92V166H2330V172H2420V160L2450 146L2480 160V174H2560V184Z"/>
+    <rect class="window" x="2284" y="104" width="16" height="24" rx="8"/>
+    <g class="swifts"><use href="#swift" class="west" transform="translate(2000 88) rotate(8) scale(0.3) translate(-50 -50)"/><use href="#swift" class="west" transform="translate(2080 96) rotate(-12) scale(0.44) translate(-50 -50)"/><use href="#swift" class="west" transform="translate(2095 128) rotate(-14) scale(0.2) translate(-50 -50)"/><use href="#swift" transform="translate(2335 136) rotate(6) scale(0.16) translate(-50 -50)"/><use href="#swift" transform="translate(2382 104) rotate(10) scale(0.34) translate(-50 -50)"/><use href="#swift" transform="translate(2460 124) rotate(-6) scale(0.24) translate(-50 -50)"/></g>
+  </svg>
   <div class="brand">
-    <img class="logo" src="icons/logo.svg" width="68" height="68" alt="">
-    <div>
-      <h1>Apus</h1>
-      <p class="tagline" data-i18n>Identify the species heard in your recordings</p>
-    </div>
+    <h1>Apus</h1>
+    <p class="tagline" data-i18n>Identify the species heard in your recordings</p>
   </div>
   <div class="top-right">
     <div id="model" class="pill" role="status" aria-live="polite">
@@ -50,16 +57,6 @@
       <span class="pill-bar" aria-hidden="true"><span id="model-bar"></span></span>
     </div>
     <button type="button" class="icon-button lang-button" id="lang" lang="es" aria-label="Español" title="Español">ES</button>
-    <details class="palette-menu" id="palette-menu">
-      <summary class="icon-button" data-i18n-attr="aria-label title" aria-label="Band colour" title="Band colour"><svg aria-hidden="true"><use href="#i-band"/></svg></summary>
-      <fieldset class="menu">
-        <legend data-i18n>Band colour</legend>
-        <label><input type="radio" name="palette" value="saffron"><span class="chip" data-p="saffron"></span><span data-i18n>Saffron</span></label>
-        <label><input type="radio" name="palette" value="coral"><span class="chip" data-p="coral"></span><span data-i18n>Coral</span></label>
-        <label><input type="radio" name="palette" value="sky"><span class="chip" data-p="sky"></span><span data-i18n>Sky</span></label>
-        <label><input type="radio" name="palette" value="moss"><span class="chip" data-p="moss"></span><span data-i18n>Moss</span></label>
-      </fieldset>
-    </details>
     <button type="button" class="icon-button" id="theme" aria-label="Night mode" title="Night mode">
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
